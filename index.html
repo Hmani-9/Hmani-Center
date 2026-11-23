@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مركزي الترفيهي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1316">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مركزي">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: هادئ ليلي، مثل غرفة تحكم بث تلفزيوني شخصية
+   IDEA: جدول بث (On-Air schedule) + رفوف مكتبة
+   PICTURE: شريط "هذا الأسبوع" بسبعة أيام وحلقات قادمة كتذاكر
+   COLOUR/TYPE: فحمي عميق + لون "On Air" مرجاني، Plex Arabic + Space Grotesk للأرقام
+   LAYOUT: شريط علوي، جدول الأسبوع، بحث، مكتبة شبكية */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f2ef,#0f1316);--panel:light-dark(#ffffff,#171d21);--panel2:light-dark(#ebe7e2,#1f272c);
+--ink:light-dark(#15191c,#eef1f2);--mute:light-dark(#5d666c,#93a0a8);--line:light-dark(#dcd6cf,#2a343a);
+--air:#ff5a4e;--air2:light-dark(#ffe1dc,#3a1f1d);--ok:light-dark(#1d7a55,#5fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+.num,.en{font-family:"Space Grotesk","IBM Plex Sans Arabic",sans-serif}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:auto}
+header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header{padding-top:env(safe-area-inset-top)}header .band{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-block:14px}
+h1{font-size:clamp(22px,3vw,30px);margin:0;line-height:1.1;display:flex;gap:10px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--air);box-shadow:0 0 0 5px var(--air2);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 9px transparent}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+.stat{background:var(--panel2);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--mute)}
+.stat b{display:block;font-size:20px;color:var(--ink);line-height:1.2}
+button,select,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--air)}.btn.pri{background:var(--air);border-color:var(--air);color:#fff;font-weight:700}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--air);outline-offset:2px}
+h2{font-size:22px;margin:0 0 4px}.sub{color:var(--mute);margin:0 0 16px;font-size:14px}
+/* week */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;min-height:170px}
+.day.today{border-color:var(--air);box-shadow:inset 0 3px 0 var(--air)}
+.day h3{font-size:14px;margin:0 0 8px;color:var(--mute);font-weight:500}.day.today h3{color:var(--air)}
+.tk{display:flex;gap:8px;align-items:center;background:var(--panel2);border-radius:9px;padding:6px;margin-bottom:6px;font-size:13px;line-height:1.3}
+.tk img{width:30px;height:42px;object-fit:cover;border-radius:5px;flex:none}
+.tk small{color:var(--mute);display:block}
+.empty{color:var(--mute);font-size:13px}
+@media(max-width:900px){.week{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);overflow-x:auto;scroll-snap-type:x mandatory}.day{scroll-snap-align:start}}
+/* search */
+.searchbar{display:flex;gap:8px;flex-wrap:wrap}
+.searchbar input{flex:1 1 240px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px}
+.seg{display:inline-flex;background:var(--panel2);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;min-height:40px;padding:0 14px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 3px #0003;font-weight:700}
+.results{display:flex;gap:12px;overflow-x:auto;padding:14px 2px 6px;scroll-snap-type:x mandatory}
+.res{flex:none;width:150px;scroll-snap-align:start}
+.res img,.ph{width:150px;height:212px;object-fit:cover;border-radius:10px;background:var(--panel2);display:block}
+.res p{margin:6px 0;font-size:14px;line-height:1.3;height:2.6em;overflow:hidden}
+.res small{color:var(--mute);font-size:12px;display:block;margin-bottom:6px}
+.res .btn{width:100%}
+/* library */
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--panel);padding:0 14px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs .c{font-size:12px;opacity:.7;margin-inline-start:4px}
+select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.card img,.card .ph{width:96px;height:136px;border-radius:10px;object-fit:cover}
+.card h4{margin:0;font-size:17px;line-height:1.3}
+.meta{font-size:12px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:3px 0 8px}
+.badge{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--panel2);color:var(--ink)}
+.badge.a{background:var(--air2);color:var(--air)}
+.bar{height:8px;background:var(--panel2);border-radius:9px;overflow:hidden;position:relative}
+.bar i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--mute);opacity:.35}
+.bar b{position:absolute;inset-block:0;inset-inline-start:0;background:var(--air);border-radius:9px;transition:width .3s}
+.prog{display:flex;justify-content:space-between;font-size:13px;margin-top:5px;gap:6px;flex-wrap:wrap}
+.behind{color:var(--air);font-weight:700}.caught{color:var(--ok)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.row select{min-height:36px;font-size:14px}
+.links{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px}
+.links a{color:var(--ink);background:var(--panel2);padding:3px 8px;border-radius:6px;text-decoration:none}
+.links a:hover{color:var(--air)}
+.nextup{font-size:13px;margin-top:6px}
+.blank{background:var(--panel);border:1px dashed var(--line);border-radius:16px;padding:40px;text-align:center;color:var(--mute)}
+#toast{position:fixed;bottom:20px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:600px){.stats{margin:0;width:100%}.card{grid-template-columns:72px minmax(0,1fr)}.card img,.card .ph{width:72px;height:102px}}
+</style>
+</head>
+<body>
+<header><div class="band">
+  <h1><span class="dot"></span>مركزي الترفيهي</h1>
+  <div class="stats" id="stats"></div>
+  <button class="btn" id="refresh" title="تحديث مواعيد الحلقات من المصادر">⟳ تحديث</button>
+</div></header>
+
+<section class="band">
+  <h2>جدول البث هذا الأسبوع</h2>
+  <p class="sub">الحلقات القادمة لما تتابعه، بتوقيتك المحلي. المصدر: TVmaze API للمسلسلات و AniList API للأنمي.</p>
+  <div class="week" id="week"></div>
+</section>
+
+<section class="band">
+  <h2>أضف عملًا</h2>
+  <div class="searchbar" id="sform" role="search">
+    <div class="seg" role="group" aria-label="المصدر">
+      <button type="button" data-src="tv" aria-pressed="true">مسلسلات</button>
+      <button type="button" data-src="ani" aria-pressed="false">Anime</button>
+    </div>
+    <input id="q" type="search" placeholder="اكتب اسم المسلسل أو الأنمي بالإنجليزي… مثل Frieren" autocomplete="off">
+    <button type="button" class="btn pri" id="go">بحث</button>
+  </div>
+  <p class="sub" id="envnote" hidden style="color:var(--air);margin-top:10px"></p>
+  <div class="results" id="results"></div>
+</section>
+
+<section class="band">
+  <h2>مكتبتي</h2>
+  <div class="tools">
+    <div class="tabs" id="tabs"></div>
+    <select id="typeF" aria-label="النوع"><option value="all">الكل</option><option value="tv">مسلسلات</option><option value="ani">Anime</option></select>
+    <select id="sort" aria-label="الترتيب"><option value="behind">الأكثر تأخرًا</option><option value="next">الأقرب موعدًا</option><option value="title">الاسم</option><option value="added">الأحدث إضافة</option></select>
+  </div>
+  <div class="grid" id="lib"></div>
+</section>
+
+<section class="band">
+  <footer>
+    <div class="row">
+      <button class="btn sm" id="exp">تصدير نسخة احتياطية (JSON)</button>
+      <label class="btn sm" style="display:inline-flex;align-items:center">استيراد نسخة<input type="file" id="imp" accept=".json" hidden></label>
+    </div>
+    <p>بياناتك محفوظة داخل متصفحك فقط (localStorage) ولا تُرسل لأي سيرفر. الإنترنت يُستخدم فقط لجلب معلومات الأعمال والمواعيد من APIs مجانية ومفتوحة، وروابط المشاهدة المعروضة هي المنصات الرسمية كما تسجلها المصادر.</p>
+  </footer>
+</section>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='myEntCenter.v1';
+const STAT={watching:'أتابعه',plan:'سأشاهده',hold:'متوقف مؤقتًا',done:'مكتمل',drop:'تركته'};
+const DAY=864e5;
+let lib=load(),src='tv',filt='watching',found=[];
+
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.items)return d}catch(e){}return{items:{},last:0}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(lib))}catch(e){}}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- TVmaze ---------- */
+function tvBase(s){return{key:'tv:'+s.id,src:'tv',id:s.id,title:s.name,img:s.image?.medium||'',year:(s.premiered||'').slice(0,4),
+ net:s.network?.name||s.webChannel?.name||'',state:s.status||'',genres:s.genres||[],runtime:s.averageRuntime||s.runtime||45,
+ links:[s.officialSite&&{n:'الموقع الرسمي',u:s.officialSite},{n:'TVmaze',u:s.url}].filter(Boolean)}}
+async function tvSearch(q){const r=await fetch('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q));if(!r.ok)throw new Error(r.status);return(await r.json()).map(x=>tvBase(x.show))}
+async function tvDetail(id){
+ const r=await fetch(`https://api.tvmaze.com/shows/${id}?embed[]=episodes&embed[]=nextepisode`);if(!r.ok)throw new Error(r.status);
+ const s=await r.json(),b=tvBase(s),now=Date.now();
+ const eps=(s._embedded?.episodes||[]).filter(e=>e.number!=null).map(e=>[e.season,e.number,e.airstamp?Date.parse(e.airstamp):0]);
+ b.eps=eps;b.total=eps.length;b.aired=eps.filter(e=>e[2]&&e[2]<=now).length;
+ const n=s._embedded?.nextepisode;
+ b.next=n?{label:`S${n.season}E${n.number}`,at:Date.parse(n.airstamp)}:null;
+ return b}
+
+/* ---------- AniList ---------- */
+const AF='id title{romaji english} coverImage{large} episodes status seasonYear duration genres siteUrl nextAiringEpisode{episode airingAt} externalLinks{site url type}';
+async function gql(query,variables){
+ const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables})});
+ const j=await r.json();if(j.errors)throw new Error(j.errors[0].message);return j.data}
+function aniBase(m){
+ const na=m.nextAiringEpisode;
+ const aired=na?na.episode-1:(m.status==='NOT_YET_RELEASED'?0:(m.episodes||0));
+ const t=m.title.english||m.title.romaji;
+ return{key:'ani:'+m.id,src:'ani',id:m.id,title:t,alt:m.title.romaji&&m.title.romaji!==t?m.title.romaji:'',img:m.coverImage?.large||'',
+  year:m.seasonYear||'',net:'',state:m.status||'',genres:m.genres||[],runtime:m.duration||24,total:m.episodes||null,aired,
+  next:na?{label:'EP '+na.episode,at:na.airingAt*1000}:null,
+  links:[...(m.externalLinks||[]).filter(l=>l.type==='STREAMING').map(l=>({n:l.site,u:l.url})),{n:'AniList',u:m.siteUrl}]}}
+async function aniSearch(q){const d=await gql(`query($q:String){Page(perPage:15){media(search:$q,type:ANIME,isAdult:false,sort:POPULARITY_DESC){${AF}}}}`,{q});return d.Page.media.map(aniBase)}
+async function aniBatch(ids){const d=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){${AF}}}}`,{ids});return d.Page.media.map(aniBase)}
+
+/* ---------- library ops ---------- */
+function merge(fresh){const old=lib.items[fresh.key];
+ lib.items[fresh.key]=Object.assign(fresh,old?{status:old.status,watched:old.watched,score:old.score,added:old.added}:{status:'watching',watched:0,score:0,added:Date.now()},{updated:Date.now()})}
+async function add(key){
+ const base=found.find(x=>x.key===key);if(!base)return;
+ try{const full=base.src==='tv'?await tvDetail(base.id):base;merge(full);
+  if(!full.aired&&full.state!=='Running'&&full.state!=='RELEASING')lib.items[key].status='plan';
+  save();render();toast('تمت إضافة '+full.title)}catch(e){toast('تعذّر جلب البيانات، تأكد من الاتصال')}}
+async function refreshAll(silent){
+ const items=Object.values(lib.items);if(!items.length){if(!silent)toast('المكتبة فارغة');return}
+ const btn=$('#refresh');btn.disabled=true;btn.textContent='جارٍ التحديث…';let fail=0;
+ const ani=items.filter(i=>i.src==='ani').map(i=>i.id);
+ for(let k=0;k<ani.length;k+=50){try{(await aniBatch(ani.slice(k,k+50))).forEach(merge)}catch(e){fail++}}
+ for(const i of items.filter(i=>i.src==='tv'&&i.status!=='drop')){try{merge(await tvDetail(i.id))}catch(e){fail++}await sleep(350)}
+ lib.last=Date.now();save();render();btn.disabled=false;btn.textContent='⟳ تحديث';
+ if(!silent)toast(fail?'تم التحديث مع بعض الأخطاء':'تم تحديث المواعيد')}
+
+function nextFor(i){if(i.total&&i.watched>=i.total)return'';
+ if(i.src==='tv'&&i.eps&&i.eps[i.watched]){const e=i.eps[i.watched];return`S${e[0]}E${e[1]}`}return'EP '+(i.watched+1)}
+const behind=i=>Math.max(0,(i.aired||0)-(i.watched||0));
+const rtf=new Intl.RelativeTimeFormat('ar',{numeric:'auto'});
+function when(ms){const d=ms-Date.now(),h=d/36e5;if(Math.abs(h)<24)return rtf.format(Math.round(h),'hour');return rtf.format(Math.round(d/DAY),'day')}
+const timeF=new Intl.DateTimeFormat('ar',{hour:'numeric',minute:'2-digit'});
+const dayF=new Intl.DateTimeFormat('ar',{weekday:'long',day:'numeric',month:'short'});
+
+/* ---------- render ---------- */
+function render(){
+ const all=Object.values(lib.items);
+ const watching=all.filter(i=>i.status==='watching');
+ const eps=all.reduce((a,i)=>a+(i.watched||0),0),hrs=all.reduce((a,i)=>a+(i.watched||0)*(i.runtime||0),0)/60;
+ $('#stats').innerHTML=[[watching.length,'أتابعها الآن'],[watching.reduce((a,i)=>a+behind(i),0),'حلقة متأخر عنها'],[eps,'حلقة شاهدتها'],[Math.round(hrs),'ساعة مشاهدة']]
+  .map(([n,l])=>`<div class="stat"><b class="num">${n}</b>${l}</div>`).join('');
+
+ // week
+ const t0=new Date();t0.setHours(0,0,0,0);const start=t0.getTime();const days=[...Array(7)].map((_,d)=>({at:start+d*DAY,list:[]}));
+ for(const i of all){if(i.status==='drop'||i.status==='done')continue;
+  const ev=i.src==='tv'&&i.eps?i.eps.filter(e=>e[2]>=start&&e[2]<start+7*DAY).map(e=>({at:e[2],label:`S${e[0]}E${e[1]}`})):(i.next&&i.next.at>=start&&i.next.at<start+7*DAY?[i.next]:[]);
+  for(const e of ev){const d=Math.floor((e.at-start)/DAY);if(days[d])days[d].list.push({i,e})}}
+ $('#week').innerHTML=days.map((d,k)=>`<div class="day${k?'':' today'}"><h3>${k?dayF.format(d.at):'اليوم'}</h3>${d.list.length?d.list.sort((a,b)=>a.e.at-b.e.at).map(({i,e})=>
+  `<div class="tk">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:''}<div>${esc(i.title)}<small><span class="en">${esc(e.label)}</span> · ${timeF.format(e.at)}</small></div></div>`).join(''):'<p class="empty">لا حلقات</p>'}</div>`).join('');
+
+ // tabs
+ $('#tabs').innerHTML=Object.entries(STAT).map(([k,l])=>`<button data-f="${k}" aria-pressed="${filt===k}">${l}<span class="c num">${all.filter(i=>i.status===k).length}</span></button>`).join('');
+
+ // library
+ const tf=$('#typeF').value,so=$('#sort').value;
+ let list=all.filter(i=>i.status===filt&&(tf==='all'||i.src===tf));
+ const sorters={behind:(a,b)=>behind(b)-behind(a),next:(a,b)=>(a.next?.at||9e15)-(b.next?.at||9e15),title:(a,b)=>a.title.localeCompare(b.title),added:(a,b)=>b.added-a.added};
+ list.sort(sorters[so]);
+ $('#lib').innerHTML=list.length?list.map(card).join(''):`<div class="blank">${all.length?'لا شيء في هذا القسم.':'مكتبتك فارغة. ابحث عن مسلسل أو أنمي في الأعلى واضغط "أضف".'}</div>`;
+}
+function card(i){
+ const tot=i.total||Math.max(i.aired,i.watched)||1,pw=Math.min(100,i.watched/tot*100),pa=Math.min(100,(i.aired||0)/tot*100),bh=behind(i),nx=nextFor(i);
+ return`<article class="card" data-k="${esc(i.key)}">
+ ${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:'<div class="ph"></div>'}
+ <div>
+  <h4>${esc(i.title)}</h4>
+  <div class="meta"><span class="badge ${i.src==='ani'?'a':''} en">${i.src==='ani'?'Anime':'Series'}</span>${i.year?`<span class="num">${esc(i.year)}</span>`:''}${i.net?`<span class="en">${esc(i.net)}</span>`:''}<span class="en">${esc(i.state)}</span></div>
+  <div class="bar" title="الرمادي: ما عُرض • الأحمر: ما شاهدته"><i style="width:${pa}%"></i><b style="width:${pw}%"></b></div>
+  <div class="prog"><span class="num">${i.watched} / ${i.total||'?'}</span>${bh?`<span class="behind">متأخر ${bh} حلقة</span>`:(i.aired?'<span class="caught">مواكب ✓</span>':'')}</div>
+  ${nx&&i.status!=='done'?`<div class="nextup">التالي لك: <b class="en">${nx}</b></div>`:''}
+  ${i.next?`<div class="nextup">الحلقة القادمة <span class="en">${esc(i.next.label)}</span> تُعرض ${when(i.next.at)}</div>`:''}
+  <div class="row">
+   <button class="btn sm" data-a="dec" aria-label="إنقاص حلقة">−</button>
+   <button class="btn sm pri" data-a="inc">+1 حلقة</button>
+   <select data-a="status" aria-label="الحالة">${Object.entries(STAT).map(([k,l])=>`<option value="${k}"${i.status===k?' selected':''}>${l}</option>`).join('')}</select>
+   <select data-a="score" aria-label="تقييمي"><option value="0">تقييم</option>${[...Array(10)].map((_,n)=>`<option value="${n+1}"${i.score==n+1?' selected':''}>${n+1}/10</option>`).join('')}</select>
+   <button class="btn sm" data-a="del">حذف</button>
+  </div>
+  <div class="links">${(i.links||[]).map(l=>`<a href="${esc(l.u)}" target="_blank" rel="noopener" class="en">${esc(l.n)} ↗</a>`).join('')}</div>
+ </div></article>`}
+function renderResults(){
+ $('#results').innerHTML=found.length?found.map(r=>`<div class="res">${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy">`:'<div class="ph"></div>'}<p>${esc(r.title)}</p><small class="en">${esc([r.year,r.net||r.state].filter(Boolean).join(' · '))}</small>
+  ${lib.items[r.key]?'<button class="btn sm" disabled>في مكتبتك</button>':`<button class="btn sm pri" data-add="${esc(r.key)}">+ أضف</button>`}</div>`).join(''):''}
+
+/* ---------- events ---------- */
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{src=b.dataset.src;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#q').focus()}));
+const BLOCKED='المتصفح منع الاتصال بالمصدر. إذا كنت فاتح الملف داخل تطبيق Claude (المعاينة)، نزّله على جهازك وافتحه بـ Chrome أو Edge أو Safari.';
+async function doSearch(){const q=$('#q').value.trim();if(!q){$('#q').focus();return}
+ $('#results').innerHTML='<p class="empty">جارٍ البحث…</p>';
+ try{found=src==='tv'?await tvSearch(q):await aniSearch(q);if(!found.length)$('#results').innerHTML='<p class="empty">لا نتائج. جرّب الاسم الإنجليزي أو الياباني.</p>';else renderResults()}
+ catch(err){$('#results').innerHTML=`<p class="empty">${navigator.onLine?BLOCKED:'لا يوجد اتصال بالإنترنت.'}</p>`;console.error(err)}}
+$('#go').addEventListener('click',doSearch);
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSearch()}});
+fetch('https://api.tvmaze.com/updates/shows?since=day',{method:'HEAD'}).catch(()=>{const n=$('#envnote');n.textContent=BLOCKED;n.hidden=false});
+$('#results').addEventListener('click',async e=>{const b=e.target.closest('[data-add]');if(!b)return;b.disabled=true;b.textContent='…';await add(b.dataset.add);renderResults()});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;render()}});
+$('#typeF').addEventListener('change',render);$('#sort').addEventListener('change',render);
+$('#refresh').addEventListener('click',()=>refreshAll(false));
+$('#lib').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const i=lib.items[b.closest('.card').dataset.k];
+ if(b.dataset.a==='inc'){if(i.total&&i.watched>=i.total)return;i.watched++;if(i.status==='plan'||i.status==='hold')i.status='watching';
+  if(i.total&&i.watched>=i.total&&/ended|finished/i.test(i.state)){i.status='done';toast('🎉 أنهيت '+i.title)}}
+ else if(b.dataset.a==='dec')i.watched=Math.max(0,i.watched-1);
+ else if(b.dataset.a==='del'){if(b.dataset.sure){delete lib.items[i.key]}else{b.dataset.sure=1;b.textContent='تأكيد الحذف؟';return}}
+ save();render()});
+$('#lib').addEventListener('change',e=>{const s=e.target.closest('select[data-a]');if(!s)return;const i=lib.items[s.closest('.card').dataset.k];
+ if(s.dataset.a==='status'){i.status=s.value;if(s.value==='done'&&i.total)i.watched=i.total}else i.score=+s.value;save();render()});
+$('#exp').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(lib,null,1)],{type:'application/json'}));
+ a.download='my-entertainment-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)});
+$('#imp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.items)throw 0;lib=d;save();render();toast('تم الاستيراد')}catch(err){toast('ملف غير صالح')}e.target.value=''});
+
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+if(Date.now()-lib.last>6*36e5)refreshAll(true);
+}
+</script>
+</body>
+</html>
