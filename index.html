@@ -553,7 +553,7 @@ async function cacheCover(i){if(i.coverSrc!=='MangaDex'||!i.coverLatest)return f
 async function loadCovers(){try{const all=await DB.call();for(const c of all||[]){const i=lib.items[c.key];if(i&&c.blob&&c.url===i.coverLatest)COV[c.key]=URL.createObjectURL(c.blob)}}catch(e){}}
 async function forceCover(i){delete i.coverAt;delete i.coverTry;try{await muUpdate(i)}catch(e){}let ok=false;try{ok=await mdCover(i)}catch(e){}if(ok&&i.coverSrc==='MangaDex')ok=await cacheCover(i);save();render();toast(ok?'تم تحديث الغلاف ✓':'ما قدرت أحدّث الغلاف: '+(i.coverErr||'خطأ'))}
 const wantsCover=i=>i.src==='manga'&&/releasing|hiatus/i.test(i.state||'')&&(i.coverLatest?(!i.coverAt||Date.now()-i.coverAt>3*DAY):(!i.coverTry||Date.now()-i.coverTry>10*60e3));
-async function coverPass(){let ch=false;for(const i of Object.values(lib.items).filter(wantsCover)){try{if(await mdCover(i))ch=true}catch(e){console.warn('cover',i.title,e)}await sleep(300)}
+async function coverPass(){if(!CAP)return;let ch=false;for(const i of Object.values(lib.items).filter(wantsCover)){try{if(await mdCover(i))ch=true}catch(e){console.warn('cover',i.title,e)}await sleep(300)}
  for(const i of Object.values(lib.items).filter(i=>i.coverSrc==='MangaDex'&&i.coverLatest&&!COV[i.key])){if(await cacheCover(i))ch=true;await sleep(200)}
  if(ch){save();render()}}
 /* ---------- library ops ---------- */
@@ -568,15 +568,16 @@ async function add(key){
   save();animNext=true;render();queueSchedule();toast('تمت إضافة '+full.title+' ✓')}catch(e){toast('تعذّر الاتصال، تأكد من الإنترنت')}}
 async function refreshAll(silent){
  const items=Object.values(lib.items);if(!items.length){if(!silent)toast('المكتبة فارغة');return}
- const btn=$('#refresh');btn.disabled=true;btn.classList.add('busy');let fail=0;
+ const btn=$('#refresh');btn.disabled=true;btn.classList.add('busy');const bad=new Set();
  for(const [kind,s] of [['ANIME','ani'],['MANGA','manga']]){const ids=items.filter(i=>i.src===s).map(i=>i.id);
-  for(let k=0;k<ids.length;k+=50){try{(await aniBatch(ids.slice(k,k+50),kind)).forEach(merge)}catch(e){fail++}}}
- for(const i of Object.values(lib.items).filter(i=>i.src==='manga'&&i.status!=='drop')){try{await muUpdate(i)}catch(e){fail++}if(wantsCover(i)){try{await mdCover(i)}catch(e){}}await sleep(400)}
- for(const i of items.filter(i=>i.src==='tv'&&i.status!=='drop')){try{merge(await tvDetail(i.id))}catch(e){fail++}await sleep(350)}
+  for(let k=0;k<ids.length;k+=50){try{(await aniBatch(ids.slice(k,k+50),kind)).forEach(merge)}catch(e){bad.add('AniList')}}}
+ if(CAP)for(const i of Object.values(lib.items).filter(i=>i.src==='manga'&&i.status!=='drop')){try{await muUpdate(i)}catch(e){bad.add('MangaUpdates')}if(wantsCover(i)){try{await mdCover(i)}catch(e){}}await sleep(400)}
+ for(const i of items.filter(i=>i.src==='tv'&&i.status!=='drop')){try{merge(await tvDetail(i.id))}catch(e){bad.add('TVmaze')}await sleep(350)}
+ const fail=bad.size;
  try{await aniFeed()}catch(e){}
  lib.last=Date.now();save();render();btn.disabled=false;btn.classList.remove('busy');
  const d=drops;drops=[];notifyDrops(d);queueSchedule();
- if(!silent)toast(fail?'تم التحديث مع بعض الأخطاء':'تم تحديث المواعيد ✓')}
+ if(!silent)toast(fail?'تم التحديث، بس ما قدرت أوصل لـ '+[...bad].join(' و ')+(navigator.onLine?'':' (ما فيه نت)'):'تم تحديث المواعيد ✓')}
 
 function nextFor(i){if(i.total&&i.watched>=i.total)return'';
  if(i.src==='tv'&&i.eps&&i.eps[i.watched]){const e=i.eps[i.watched];return`S${e[0]}E${e[1]}`}
@@ -1136,6 +1137,9 @@ function mergeRemote(r){let ch=false;const L=lib.items,Rm=r.items||{};lib.tomb=l
  for(const k of new Set([...Object.keys(L),...Object.keys(Rm)])){const a=L[k],b=Rm[k],t=lib.tomb[k]||0;
   const am=a?(a.mod||a.added||0):-1,bm=b?(b.mod||b.added||0):-1;
   if(t&&t>=Math.max(am,bm)){if(a){delete L[k];ch=true}continue}
+  if(a&&b){if((b.muLatest||0)>(a.muLatest||0)){a.muLatest=b.muLatest;ch=true}if(!a.muUrl&&b.muUrl)a.muUrl=b.muUrl;
+   if(!CAP&&b.coverSrc==='MangaUpdates'&&b.coverLatest&&a.coverLatest!==b.coverLatest){a.coverLatest=b.coverLatest;a.coverSrc=b.coverSrc;ch=true}
+   if(b.srcM&&!a.srcM)a.srcM=b.srcM}
   if(b&&bm>am&&(!a||UF(a)!==UF(b))){const keep=a?{chs:a.chs,readPos:a.readPos,coverLatest:a.coverLatest,coverSrc:a.coverSrc,coverAt:a.coverAt}:{};L[k]=Object.assign({},a||{},b,keep);if(!a)delete L[k].chs;ch=true}}
  for(const k in lib.tomb)if(Date.now()-lib.tomb[k]>120*DAY)delete lib.tomb[k];
  if(r.userNameAt&&(!lib.userNameAt||r.userNameAt>lib.userNameAt)){lib.userName=r.userName;lib.userNameAt=r.userNameAt;applyName()}
