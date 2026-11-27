@@ -1,4 +1,4 @@
-const CACHE='markazi-web-2026-11-28c';
+const CACHE='markazi-web-2026-11-28d';
 const SHELL=['./','./index.html','./jszip.min.js','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim()});
