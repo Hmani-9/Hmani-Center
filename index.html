@@ -479,7 +479,9 @@ const NI=P.LocalNotifications;
 const unit=i=>i.src==='manga'?'فصل':'حلقة';
 
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.items)return d}catch(e){}return{items:{},last:0}}
-function save(){const v=JSON.stringify(lib);try{localStorage.setItem(KEY,v)}catch(e){}if(P.Preferences)P.Preferences.set({key:KEY,value:v}).catch(()=>{})}
+const UF=i=>JSON.stringify([i.status,i.watched,i.score||0,i.readUrl||'',i.latestManual||0,i.srcM&&i.srcM.manual?i.srcM.endCh:0]);
+function stamp(){const now=Date.now();for(const i of Object.values(lib.items)){const f=UF(i);if(i._fp!==f){if(i._fp!==undefined||!i.mod)i.mod=now;i._fp=f}}}
+function save(noSync){stamp();const v=JSON.stringify(lib);try{localStorage.setItem(KEY,v)}catch(e){}if(P.Preferences)P.Preferences.set({key:KEY,value:v}).catch(()=>{});if(!noSync&&typeof queueSync==='function')queueSync()}
 async function loadNative(){if(!P.Preferences)return;try{const r=await P.Preferences.get({key:KEY});if(r&&r.value){const d=JSON.parse(r.value);if(d&&d.items)lib=d}else if(Object.keys(lib.items).length)save()}catch(e){}}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -557,7 +559,7 @@ async function coverPass(){let ch=false;for(const i of Object.values(lib.items).
 /* ---------- library ops ---------- */
 let drops=[];
 function merge(f){const o=lib.items[f.key];
- lib.items[f.key]=Object.assign(f,o?{status:o.status,watched:o.watched,score:o.score,added:o.added,latestManual:o.latestManual,muId:o.muId,muLatest:o.muLatest,muUrl:o.muUrl,mdId:o.mdId,coverLatest:o.coverLatest,coverAt:o.coverAt,coverTry:o.coverTry,coverVol:o.coverVol,coverSrc:o.coverSrc,coverErr:o.coverErr,muImg:o.muImg,chs:o.chs,readPos:o.readPos,readUrl:o.readUrl,srcM:o.srcM,srcMAt:o.srcMAt}:{status:'watching',watched:0,score:0,added:Date.now()},{updated:Date.now()})}
+ lib.items[f.key]=Object.assign(f,o?{status:o.status,watched:o.watched,score:o.score,added:o.added,latestManual:o.latestManual,muId:o.muId,muLatest:o.muLatest,muUrl:o.muUrl,mdId:o.mdId,coverLatest:o.coverLatest,coverAt:o.coverAt,coverTry:o.coverTry,coverVol:o.coverVol,coverSrc:o.coverSrc,coverErr:o.coverErr,muImg:o.muImg,chs:o.chs,readPos:o.readPos,readUrl:o.readUrl,srcM:o.srcM,srcMAt:o.srcMAt,mod:o.mod,_fp:o._fp}:{status:'watching',watched:0,score:0,added:Date.now()},{updated:Date.now()})}
 async function add(key){
  const base=found.find(x=>x.key===key);if(!base)return;
  try{const full=base.src==='tv'?await tvDetail(base.id):base;merge(full);
@@ -774,7 +776,7 @@ $('#sheetBody').addEventListener('click',e=>{
   inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')slot.querySelector('[data-a=setok]').click();if(ev.key==='Escape')render()})}
  else if(a==='setok'){const v=+cardEl.querySelector('.edit input').value;if(Number.isFinite(v))setCount(i,v,'.cnt')}
  else if(a==='del'){if(b.dataset.sure){cardEl.style.transition='.35s';cardEl.style.opacity=0;cardEl.style.transform='scale(.9)';
-   setTimeout(()=>{delete lib.items[i.key];save();closeSheet();animNext=true;render();queueSchedule();toast('تم الحذف')},330)}else{b.dataset.sure=1;b.textContent='تأكيد الحذف؟';b.style.borderColor='var(--air)'}}});
+   setTimeout(()=>{delete lib.items[i.key];(lib.tomb=lib.tomb||{})[i.key]=Date.now();save();closeSheet();animNext=true;render();queueSchedule();toast('تم الحذف')},330)}else{b.dataset.sure=1;b.textContent='تأكيد الحذف؟';b.style.borderColor='var(--air)'}}});
 $('#sheetBody').addEventListener('change',e=>{const s=e.target.closest('select[data-a]');if(!s)return;const i=lib.items[s.closest('.card').dataset.k];
  if(s.dataset.a==='status'){i.status=s.value;if(s.value==='done'&&i.total)i.watched=i.total;save();render();queueSchedule()}else{i.score=+s.value;save()}});
 $('#exp').addEventListener('click',async()=>{
@@ -911,7 +913,7 @@ $('#updList').addEventListener('click',e=>{const r=e.target.closest('.ur');if(!r
  openSheet(r.dataset.k,r.querySelector('img'))});
 /* ---------- settings: user name ---------- */
 function applyName(){const n=(lib.userName==null?'حمنّي':lib.userName).trim();$('#uname').textContent=n;document.title=n?'مركزي الترفيهي - '+n:'مركزي الترفيهي'}
-$('#unameIn').addEventListener('input',e=>{lib.userName=e.target.value.slice(0,20);applyName();clearTimeout(e.target._t);e.target._t=setTimeout(save,500)});
+$('#unameIn').addEventListener('input',e=>{lib.userName=e.target.value.slice(0,20);lib.userNameAt=Date.now();applyName();clearTimeout(e.target._t);e.target._t=setTimeout(save,500)});
 /* ---------- settings: theme ---------- */
 function applyTheme(t){const r=document.documentElement;if(t==='light'||t==='dark')r.dataset.theme=t;else delete r.dataset.theme;
  document.querySelectorAll('#themes [data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===(t||'auto')));try{localStorage.setItem('markazi.theme',t||'auto')}catch(e){}}
@@ -1097,10 +1099,10 @@ async function gdBackup(silent,why){if(!(lib.gd&&lib.gd.url))return false;
 async function gdRestore(){const j=await gdPost({op:'load'});if(!j.data||!j.data.items)throw new Error('ما فيه نسخة');return j.data}
 function renderGd(){const g=lib.gd||{},el=$('#gd'),pd=lib.gdPending;
  if(g.url&&pd){const mine=Object.keys(lib.items).length;
-  el.innerHTML=`<p>☁️ لقيت نسخة محفوظة في Drive فيها <b>${pd.n} عمل</b>${pd.at?` · آخر حفظ: <b>${fmtD(Date.parse(pd.at))}</b>`:''}.<br>${mine?`ومكتبتك هنا فيها <b>${mine} عمل</b>.`:'ومكتبتك هنا فاضية.'}</p>
-  <div class="row"><button class="btn sm pri" data-gd="pend-restore">استرجع نسخة Drive</button>${mine?'<button class="btn sm" data-gd="pend-over">احفظ مكتبتي هنا فوقها</button>':''}<button class="btn sm" data-gd="pend-cancel">إلغاء</button></div>`;return}
- el.innerHTML=g.url?`<p>مربوط ✓ التطبيق يحدّث نسخة <b>وحدة</b> في Drive كل شهر، وبعد كل تحديث للتطبيق.<br>آخر حفظ: <b>${g.last?fmtD(g.last):'لسا'}</b>${g.err?`<br><span class="gdbad">آخر محاولة فشلت: ${esc(g.err)}</span>`:''}</p>
-  <div class="row"><button class="btn sm pri" data-gd="save">احفظ في Drive الحين</button><button class="btn sm" data-gd="load">استرجع من Drive</button><button class="btn sm" data-gd="unlink">افصل</button></div>`
+  el.innerHTML=`<p>☁️ لقيت نسخة محفوظة في Drive فيها <b>${pd.n} عمل</b>${pd.at&&!isNaN(Date.parse(pd.at))?` · آخر حفظ: <b>${fmtD(Date.parse(pd.at))}</b>`:''}.<br>${mine?`ومكتبتك هنا فيها <b>${mine} عمل</b>.`:'ومكتبتك هنا فاضية.'}</p>
+  <div class="row"><button class="btn sm pri" data-gd="pend-restore">${mine?'ادمجها مع مكتبتي (مزامنة)':'استرجعها وابدأ المزامنة'}</button>${mine?'<button class="btn sm" data-gd="pend-over">احفظ مكتبتي هنا فوقها</button>':''}<button class="btn sm" data-gd="pend-cancel">إلغاء</button></div>`;return}
+ el.innerHTML=g.url?`<p>مربوط ✓ <b>مزامنة تلقائية</b> بين أجهزتك: كل ما تفتح التطبيق، وبعد أي تغيير بثواني.<br>آخر مزامنة: <b>${g.last?fmtD(g.last):'لسا'}</b>${g.err?`<br><span class="gdbad">آخر محاولة فشلت: ${esc(g.err)}</span>`:''}</p>
+  <div class="row"><button class="btn sm pri" data-gd="sync">زامن الحين</button><button class="btn sm" data-gd="load">استرجع من Drive</button><button class="btn sm" data-gd="unlink">افصل</button></div>`
  :`<p>الصق رابط السكربت حقك (ينتهي بـ <b>/exec</b>) عشان يحفظ التطبيق نسختك في Google Drive تلقائيًا.</p>
   <input class="gdi" id="gdUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc((lib.gdTry&&lib.gdTry.url)||'')}">
   ${lib.gdTry&&lib.gdTry.err?`<p class="gdbad">ما اشتغل الربط: ${esc(lib.gdTry.err)}</p>`:''}<div class="row"><button class="btn sm pri" data-gd="link">اربط وجرّب</button></div>`}
@@ -1114,16 +1116,38 @@ $('#gd').addEventListener('click',async e=>{const b=e.target.closest('[data-gd]'
   if(remote&&remote.n){lib.gdPending=remote;lib.gdTry=null;save();HAP('l');renderGd();return}
   const ok=await gdBackup(true,'link');
   if(!ok){lib.gdTry={url:u,err:lib.gd.err};lib.gd=null;save();toast('ما اشتغل الربط')}else{lib.gdTry=null;save();HAP('ok');toast('تم الربط وانحفظت أول نسخة في Drive ✓')}renderGd();return}
- if(a==='pend-restore'){b.disabled=true;try{const d=await gdRestore();const keep=lib.gd;await backupNow(true);lib=d;lib.gd=Object.assign(keep,{last:Date.now(),err:''});delete lib.gdPending;lib.lastVer=APP_VER;save();
-   animNext=true;resumeAnim=true;render();renderStats(true);queueSchedule();HAP('ok');toast('تم الربط واسترجعت مكتبتك ✓')}catch(er){toast('تعذّر: '+(er.message||er))}renderGd();return}
+ if(a==='pend-restore'){b.disabled=true;b.textContent='…';await backupNow(true);delete lib.gdPending;save(true);const ok=await syncNow(true);if(ok){resumeAnim=true;animNext=true;render();renderStats(true);HAP('ok');toast('تم الربط والمزامنة ✓')}else toast('تعذّر: '+(lib.gd&&lib.gd.err||''));renderGd();return}
  if(a==='pend-over'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ بتنمسح النسخة اللي في Drive';return}delete lib.gdPending;const ok=await gdBackup(false,'link');renderGd();return}
  if(a==='pend-cancel'){delete lib.gdPending;lib.gd=null;save();renderGd();return}
  if(a==='save'){b.disabled=true;await gdBackup(false,'manual');renderGd();return}
+ if(a==='sync'){b.disabled=true;b.textContent='…';await syncNow(false);renderGd();return}
  if(a==='unlink'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}lib.gd=null;save();renderGd();return}
  if(a==='load'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط للتأكيد';return}
   try{const d=await gdRestore();const keep=lib.gd;await backupNow(true);lib=d;lib.gd=keep;save();animNext=true;resumeAnim=true;render();renderStats(true);queueSchedule();toast('تم الاسترجاع من Drive ✓')}catch(er){toast('تعذّر: '+(er.message||er))}renderGd()}});
 async function gdAuto(){if(!(lib.gd&&lib.gd.url)||lib.gdPending||!Object.keys(lib.items).length)return;const upd=lib.lastVer!==APP_VER;
  if(upd||Date.now()-(lib.gd.last||0)>30*DAY){if(await gdBackup(true,upd?'update':'monthly'))lib.lastVer=APP_VER;save()}}
+
+/* ---------- sync between devices (via your Drive script) ---------- */
+let syncing=false,syncT,lastSyncTry=0;
+function queueSync(){if(!(lib.gd&&lib.gd.url)||lib.gdPending)return;clearTimeout(syncT);syncT=setTimeout(()=>syncNow(true),15000)}
+function pack(){const d=JSON.parse(JSON.stringify(lib));['season','recs','recsA','aniFeed','gd','gdTry','gdPending','theme','lastBackup','seenUpd'].forEach(k=>delete d[k]);return d}
+function mergeRemote(r){let ch=false;const L=lib.items,Rm=r.items||{};lib.tomb=lib.tomb||{};
+ for(const k in (r.tomb||{}))if(!lib.tomb[k]||lib.tomb[k]<r.tomb[k])lib.tomb[k]=r.tomb[k];
+ for(const k of new Set([...Object.keys(L),...Object.keys(Rm)])){const a=L[k],b=Rm[k],t=lib.tomb[k]||0;
+  const am=a?(a.mod||a.added||0):-1,bm=b?(b.mod||b.added||0):-1;
+  if(t&&t>=Math.max(am,bm)){if(a){delete L[k];ch=true}continue}
+  if(b&&bm>am&&(!a||UF(a)!==UF(b))){const keep=a?{chs:a.chs,readPos:a.readPos,coverLatest:a.coverLatest,coverSrc:a.coverSrc,coverAt:a.coverAt}:{};L[k]=Object.assign({},a||{},b,keep);if(!a)delete L[k].chs;ch=true}}
+ for(const k in lib.tomb)if(Date.now()-lib.tomb[k]>120*DAY)delete lib.tomb[k];
+ if(r.userNameAt&&(!lib.userNameAt||r.userNameAt>lib.userNameAt)){lib.userName=r.userName;lib.userNameAt=r.userNameAt;applyName()}
+ return ch}
+async function syncNow(silent){if(syncing||!(lib.gd&&lib.gd.url)||lib.gdPending)return false;syncing=true;lastSyncTry=Date.now();
+ try{let remote=null;try{const j=await gdPost({op:'load'});remote=j.data}catch(e){if(!/no backup/i.test(e.message||''))throw e}
+  const changed=remote?mergeRemote(remote):false;stamp();
+  if(Object.keys(lib.items).length)await gdPost({op:'save',data:pack(),ver:APP_VER,why:'sync'});
+  lib.gd.last=Date.now();lib.gd.err='';lib.lastVer=APP_VER;save(true);if(changed){animNext=true;resumeAnim=true;render();queueSchedule()}
+  if(!silent)toast(changed?'تمت المزامنة وجبت تغييرات من جهازك الثاني ✓':'تمت المزامنة ✓');if(!$('#setPage').hidden)renderGd();return true}
+ catch(e){lib.gd.err=String(e.message||e);save(true);if(!silent)toast('تعذّرت المزامنة: '+lib.gd.err);return false}finally{syncing=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastSyncTry>60e3)syncNow(true)});
 
 /* ---------- notifications ---------- */
 const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%2000000000};
@@ -1170,7 +1194,7 @@ $('#notifBtn').addEventListener('click',async()=>{
 if(NI)try{NI.addListener('localNotificationActionPerformed',ev=>{const k=ev&&ev.notification&&ev.notification.extra&&ev.notification.extra.key;if(k)setTimeout(()=>openSheet(k),300)})}catch(e){}
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{await loadNative();applyName();if(lib.theme)applyTheme(lib.theme);await loadCovers();loadSeason(false);loadRecs(false);bellUI();render();if(Date.now()-lib.last>6*36e5)await refreshAll(true);else queueSchedule();coverPass();if(Object.keys(lib.items).length&&Date.now()-(lib.lastBackup||0)>7*DAY)backupNow(true);setTimeout(gdAuto,4000)})();
+(async()=>{await loadNative();applyName();if(lib.theme)applyTheme(lib.theme);await loadCovers();loadSeason(false);loadRecs(false);bellUI();render();if(Date.now()-lib.last>6*36e5)await refreshAll(true);else queueSchedule();coverPass();if(Object.keys(lib.items).length&&Date.now()-(lib.lastBackup||0)>7*DAY)backupNow(true);setTimeout(()=>syncNow(true),3000)})();
 }
 </script>
 </body>
